@@ -1,0 +1,58 @@
+#define BLYNK_TEMPLATE_ID "xxxxx"
+#define BLYNK_TEMPLATE_NAME "xxxxxx"
+#define BLYNK_AUTH_TOKEN "xxxxx"
+
+#include <WiFi.h>
+#include <WiFiManager.h> // WiFi Manager untuk konfigurasi WiFi
+#include <BlynkSimpleEsp32.h>
+
+// Definisikan pin untuk LED
+#define LED_PIN 12 // GPIO 12 untuk LED
+
+char auth[] = BLYNK_AUTH_TOKEN;
+
+// Variabel untuk menyimpan status LED
+bool ledState = false;
+
+void setup() {
+  Serial.begin(115200);
+  Serial.println("Mulakan program...");
+
+  // Inisialisasi pin LED sebagai output
+  pinMode(LED_PIN, OUTPUT);
+  
+  // Matikan LED semasa startup
+  digitalWrite(LED_PIN, LOW);
+  
+  // Mulakan WiFi Manager dengan mod konfigurasi portal paksa
+  WiFiManager wm;
+  wm.setConfigPortalTimeout(120); // Tetapkan masa tamat AP (120 saat)
+  
+  Serial.println("Mulakan portal konfigurasi...");
+  
+  // Mulakan portal konfigurasi
+  if (!wm.startConfigPortal("ESP32_LED_AP_Unique", "12345678")) {
+    Serial.println("Gagal memulakan portal konfigurasi");
+    ESP.restart();
+  } else {
+    Serial.println("Portal konfigurasi aktif di 192.168.4.1");
+    // Tunggu sehingga ESP32 disambungkan ke WiFi
+    while (WiFi.status() != WL_CONNECTED) {
+      delay(500);
+      Serial.print(".");
+    }
+    Serial.println("\nBerjaya disambungkan ke WiFi!");
+    // Mulakan Blynk dengan kredensial WiFi semasa
+    Blynk.begin(auth, WiFi.SSID().c_str(), WiFi.psk().c_str());
+  }
+}
+
+BLYNK_WRITE(V0) { // Kawalan ON/OFF LED
+  ledState = param.asInt();
+  digitalWrite(LED_PIN, ledState ? HIGH : LOW);
+  Serial.print("LED Status: "); Serial.println(ledState);
+}
+
+void loop() {
+  Blynk.run();
+}
